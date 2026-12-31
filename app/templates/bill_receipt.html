@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card shadow-sm p-4 bg-white mx-auto" style="max-width: 720px;">
+  <div class="d-flex justify-content-between align-items-start mb-3">
+    <div>
+      <h3 class="text-success mb-0">GreenLeaf Grocers</h3>
+      <small class="text-muted">Official Sales Receipt</small>
+    </div>
+    <div class="text-end">
+      <div><strong>Bill #{{ sale.sale_id }}</strong></div>
+      <div class="text-muted small">{{ sale.sale_date }} {{ sale.sale_time }}</div>
+      <div class="text-muted small">Cashier: {{ sale.cashier_name }}</div>
+    </div>
+  </div>
+
+  <table class="table table-bordered align-middle mb-3">
+    <thead class="table-light">
+      <tr>
+        <th>Product</th>
+        <th class="text-end">Qty</th>
+        <th class="text-end">Unit Price (₹)</th>
+        <th class="text-end">Total (₹)</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for item in items %}
+      <tr>
+        <td>{{ item.product_name }}</td>
+        <td class="text-end">{{ item.quantity }}</td>
+        <td class="text-end">{{ "%.2f"|format(item.price) }}</td>
+        <td class="text-end">{{ "%.2f"|format(item.line_total) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <div class="text-end">
+    <div>Subtotal: ₹{{ "%.2f"|format(subtotal) }}</div>
+    <div>Discount: -₹{{ "%.2f"|format(sale.discount) }}</div>
+    <h4 class="fw-bold text-success mt-1">Total Paid: ₹{{ "%.2f"|format(sale.total_amount) }}</h4>
+  </div>
+
+  <div class="mt-4 d-flex gap-2">
+    <button onclick="window.print()" class="btn btn-outline-primary">Print Receipt</button>
+    <a href="{{ url_for('main.bill_csv', sale_id=sale.sale_id) }}" class="btn btn-outline-success">Download CSV</a>
+    <a href="{{ url_for('main.billing') }}" class="btn btn-success ms-auto">New Bill</a>
+  </div>
+</div>
+{% endblock %}

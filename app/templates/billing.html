@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2>New Bill</h2>
+  <button type="button" class="btn btn-outline-success btn-sm" id="add-row-btn">+ Add Item Row</button>
+</div>
+
+<form method="post" class="card shadow-sm p-4 bg-white">
+  <div id="items-container">
+    <div class="row g-2 align-items-end item-row mb-2">
+      <div class="col-md-7">
+        <label class="form-label">Product</label>
+        <select name="product_id[]" class="form-select product-select" required>
+          <option value="" data-price="0">-- Select product --</option>
+          {% for p in products %}
+            <option value="{{ p.product_id }}" data-price="{{ p.unit_price }}" data-stock="{{ p.stock_qty }}">
+              {{ p.name }} — ₹{{ "%.2f"|format(p.unit_price) }} (Stock: {{ p.stock_qty }})
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label">Quantity</label>
+        <input type="number" name="quantity[]" class="form-control qty-input" min="1" value="1" required />
+      </div>
+      <div class="col-md-2">
+        <button type="button" class="btn btn-outline-danger w-100 remove-row-btn">Remove</button>
+      </div>
+    </div>
+  </div>
+
+  <hr class="my-4" />
+
+  <div class="row g-3 align-items-center">
+    <div class="col-md-3">
+      <label class="form-label">Discount (%)</label>
+      <input type="number" name="discount_pct" id="discount-pct" class="form-control" min="0" max="100" step="0.5" value="0" />
+    </div>
+    <div class="col-md-5 text-end ms-auto">
+      <div class="text-muted">Subtotal: ₹<span id="subtotal">0.00</span></div>
+      <h4 class="fw-bold text-success mb-0">Total: ₹<span id="grand-total">0.00</span></h4>
+    </div>
+  </div>
+
+  <div class="mt-4 d-flex gap-2">
+    <button type="submit" class="btn btn-success btn-lg">Complete Bill &amp; Deduct Stock</button>
+    <a href="{{ url_for('main.dashboard') }}" class="btn btn-outline-secondary btn-lg">Cancel</a>
+  </div>
+</form>
+
+<script>
+  const container = document.getElementById("items-container");
+  const addRowBtn = document.getElementById("add-row-btn");
+  const discountInput = document.getElementById("discount-pct");
+
+  function updateTotals() {
+    let subtotal = 0;
+    container.querySelectorAll(".item-row").forEach((row) => {
+      const sel = row.querySelector(".product-select");
+      const qty = parseInt(row.querySelector(".qty-input").value || "0", 10);
+      const price = parseFloat(sel.options[sel.selectedIndex]?.dataset.price || "0");
+      subtotal += price * Math.max(qty, 0);
+    });
+    const discountPct = parseFloat(discountInput.value || "0");
+    const total = subtotal - subtotal * (discountPct / 100);
+    document.getElementById("subtotal").textContent = subtotal.toFixed(2);
+    document.getElementById("grand-total").textContent = Math.max(total, 0).toFixed(2);
+  }
+
+  addRowBtn.addEventListener("click", () => {
+    const firstRow = container.querySelector(".item-row");
+    const clone = firstRow.cloneNode(true);
+    clone.querySelector(".product-select").value = "";
+    clone.querySelector(".qty-input").value = "1";
+    container.appendChild(clone);
+    updateTotals();
+  });
+
+  container.addEventListener("click", (e) => {
+    if (e.target.classList.contains("remove-row-btn")) {
+      if (container.querySelectorAll(".item-row").length > 1) {
+        e.target.closest(".item-row").remove();
+        updateTotals();
+      }
+    }
+  });
+
+  container.addEventListener("change", updateTotals);
+  container.addEventListener("input", updateTotals);
+  discountInput.addEventListener("input", updateTotals);
+</script>
+{% endblock %}
