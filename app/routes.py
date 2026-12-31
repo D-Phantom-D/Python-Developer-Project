@@ -15,6 +15,7 @@ from app.utils import admin_required, login_required, validate_product_form
 import csv
 import io
 from flask import Response
+from app import reports as reports_module
 
 bp = Blueprint("main", __name__)
 
@@ -272,3 +273,48 @@ def products_import():
 
     flash(f"CSV import complete: {added} added, {skipped} skipped (invalid or duplicate).", "info")
     return redirect(url_for("main.products_list"))
+
+# --- Reports & Analytics (Admin Only) ---
+@bp.route("/reports")
+@admin_required
+def reports():
+    start_date = (request.args.get("start_date") or "").strip() or None
+    end_date = (request.args.get("end_date") or "").strip() or None
+    metric = request.args.get("metric", "revenue")
+    if metric not in ("revenue", "quantity"):
+        metric = "revenue"
+
+    data = reports_module.generate_report_data(
+        start_date=start_date,
+        end_date=end_date,
+        metric=metric,
+        db_path=_db(),
+    )
+    return render_template(
+        "reports.html",
+        data=data,
+        start_date=start_date or "",
+        end_date=end_date or "",
+        metric=metric,
+    )
+
+
+@bp.route("/reports/export/daily")
+@admin_required
+def export_daily_report():
+    start_date = (request.args.get("start_date") or "").strip() or None
+    end_date = (request.args.get("end_date") or "").strip() or None
+    data = reports_module.generate_report_data(
+        start_date=start_date, end_date=end_date, db_path=_db()
+    )
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(["Date", "Bills", "Revenue (INR)"])
+    for row in data["daily_sales"]:
+        writer.writerow([row["date"], row["bills"], f"{row['revenue']:.2f}"])
+
+    return Response(
+        output.getvalue(),
+        mimetype="text/csv",
+        headers={"Content-Disposition": "attachment; filename=daily_sales_report.csv"},
+    )

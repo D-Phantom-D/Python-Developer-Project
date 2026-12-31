@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2>Sales &amp; Inventory Reports</h2>
+  <a href="{{ url_for('main.export_daily_report', start_date=start_date, end_date=end_date) }}"
+     class="btn btn-outline-success">Export Daily CSV</a>
+</div>
+
+<form method="get" class="row g-2 bg-white p-3 rounded shadow-sm mb-4 align-items-end">
+  <div class="col-md-3">
+    <label class="form-label small text-muted mb-1">Start Date</label>
+    <input type="date" name="start_date" class="form-control" value="{{ start_date }}" />
+  </div>
+  <div class="col-md-3">
+    <label class="form-label small text-muted mb-1">End Date</label>
+    <input type="date" name="end_date" class="form-control" value="{{ end_date }}" />
+  </div>
+  <div class="col-md-3">
+    <label class="form-label small text-muted mb-1">Chart Metric</label>
+    <select name="metric" class="form-select">
+      <option value="revenue" {% if metric == 'revenue' %}selected{% endif %}>Revenue (₹)</option>
+      <option value="quantity" {% if metric == 'quantity' %}selected{% endif %}>Quantity / Bills</option>
+    </select>
+  </div>
+  <div class="col-md-3 d-flex gap-2">
+    <button type="submit" class="btn btn-success w-100">Apply</button>
+    <a href="{{ url_for('main.reports') }}" class="btn btn-outline-secondary">Reset</a>
+  </div>
+</form>
+
+<!-- KPI Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-md-2">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body">
+        <div class="small text-muted">Total Revenue</div>
+        <h5 class="fw-bold text-success mb-0">₹{{ "%.2f"|format(data.kpis.total_revenue) }}</h5>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-2">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body">
+        <div class="small text-muted">Total Bills</div>
+        <h5 class="fw-bold mb-0">{{ data.kpis.total_bills }}</h5>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-2">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body">
+        <div class="small text-muted">Avg Bill Value</div>
+        <h5 class="fw-bold mb-0">₹{{ "%.2f"|format(data.kpis.avg_bill_value) }}</h5>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-2">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body">
+        <div class="small text-muted">Stock Turnover</div>
+        <h5 class="fw-bold mb-0">{{ "%.2f"|format(data.kpis.stock_turnover) }}x</h5>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-2">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body">
+        <div class="small text-muted">Low-Stock Items</div>
+        <h5 class="fw-bold {% if data.kpis.low_stock_count > 0 %}text-danger{% else %}text-success{% endif %} mb-0">
+          {{ data.kpis.low_stock_count }}
+        </h5>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-2">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-body">
+        <div class="small text-muted">Top Category</div>
+        <h6 class="fw-bold mb-0">{{ data.kpis.top_category_name }}</h6>
+        <small class="text-muted">{{ "%.1f"|format(data.kpis.top_category_pct) }}%</small>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts -->
+<div class="row g-3 mb-4">
+  <div class="col-md-12">
+    <div class="card border-0 shadow-sm p-3 text-center">
+      {% if data.charts.daily %}
+        <img src="data:image/png;base64,{{ data.charts.daily }}" class="img-fluid" alt="Daily Sales Chart" />
+      {% else %}
+        <p class="text-muted mb-0">No sales data for selected range.</p>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-md-7">
+    <div class="card border-0 shadow-sm p-3 text-center h-100">
+      {% if data.charts.top_products %}
+        <img src="data:image/png;base64,{{ data.charts.top_products }}" class="img-fluid" alt="Top Products Chart" />
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-md-5">
+    <div class="card border-0 shadow-sm p-3 text-center h-100">
+      {% if data.charts.category %}
+        <img src="data:image/png;base64,{{ data.charts.category }}" class="img-fluid" alt="Category Share Chart" />
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Alerts: Low Stock & Expiring Soon -->
+<div class="row g-3 mb-4">
+  <div class="col-md-6">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-danger text-white fw-bold">Low-Stock Alerts ({{ data.low_stock_items|length }})</div>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead><tr><th>Product</th><th class="text-end">Stock</th><th class="text-end">Reorder</th></tr></thead>
+          <tbody>
+            {% for p in data.low_stock_items %}
+              <tr><td>{{ p.name }}</td><td class="text-end text-danger fw-bold">{{ p.stock_qty }}</td><td class="text-end">{{ p.reorder_level }}</td></tr>
+            {% else %}
+              <tr><td colspan="3" class="text-center text-muted py-2">All stocked up!</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-warning fw-bold">Expiring Within 15 Days ({{ data.expiring_items|length }})</div>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead><tr><th>Product</th><th class="text-end">Stock</th><th>Expiry Date</th></tr></thead>
+          <tbody>
+            {% for p in data.expiring_items %}
+              <tr><td>{{ p.name }}</td><td class="text-end">{{ p.stock_qty }}</td><td>{{ p.expiry_date }}</td></tr>
+            {% else %}
+              <tr><td colspan="3" class="text-center text-muted py-2">No items expiring soon.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Slow-Moving Products -->
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-header bg-secondary text-white fw-bold">Slow-Moving Products — No Sales in 30 Days ({{ data.slow_moving|length }})</div>
+  <div class="table-responsive">
+    <table class="table table-sm mb-0">
+      <thead><tr><th>Product</th><th>Category</th><th class="text-end">Stock Qty</th></tr></thead>
+      <tbody>
+        {% for p in data.slow_moving %}
+          <tr><td>{{ p.name }}</td><td>{{ p.category }}</td><td class="text-end">{{ p.stock_qty }}</td></tr>
+        {% else %}
+          <tr><td colspan="3" class="text-center text-muted py-2">No slow-moving products.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
