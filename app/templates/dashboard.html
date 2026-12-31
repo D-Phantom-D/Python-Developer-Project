@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h2>Dashboard</h2>
+  <span class="badge bg-secondary fs-6 text-uppercase">{{ session.get("role") }}</span>
+</div>
+
+<div class="row g-3">
+  <div class="col-md-4">
+    <div class="card shadow-sm border-0">
+      <div class="card-body">
+        <h6 class="text-muted">Total Products</h6>
+        <h2 class="fw-bold text-success">{{ total_products }}</h2>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card shadow-sm border-0">
+      <div class="card-body">
+        <h6 class="text-muted">Low-Stock Items</h6>
+        <h2 class="fw-bold {% if low_stock_count > 0 %}text-danger{% else %}text-success{% endif %}">
+          {{ low_stock_count }}
+        </h2>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if session.get("role") == "admin" %}
+<div class="mt-4">
+  <a href="{{ url_for('main.products_list') }}" class="btn btn-success">
+    Manage Products
+  </a>
+</div>
+{% endif %}
+{% endblock %}
